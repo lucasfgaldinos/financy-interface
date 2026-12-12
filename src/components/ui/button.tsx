@@ -5,7 +5,7 @@ import { Loader } from "lucide-react";
 import type { ReactNode } from "react";
 
 type ButtonProps = ButtonPrimitive.Props & {
-  children: ReactNode;
+  children?: ReactNode;
   isLoading?: true | false;
 };
 
