@@ -1,7 +1,16 @@
 import { ArrowRight, ChartNoAxesCombined, ShieldCheck } from "lucide-react";
 import { Button } from "../components/ui/Button";
+import { useAuth } from "../context/AuthContext";
 
 export const Login = () => {
+  const { signInWithGoogle } = useAuth();
+
+  const handleLogin = async () => {
+    try {
+      await signInWithGoogle();
+    } catch (_error) {}
+  };
+
   return (
     <main className="min-h-screen bg-background flex items-center justify-center p-6">
       <div className="w-full max-w-md">
@@ -32,6 +41,7 @@ export const Login = () => {
 
           {/* Google Login */}
           <Button
+            onClick={handleLogin}
             variant="outline"
             className="h-12 w-full gap-3 text-sm font-medium"
           >
