@@ -1,15 +1,22 @@
 import { ArrowRight, ChartNoAxesCombined, ShieldCheck } from "lucide-react";
+import { useEffect } from "react";
+import { useNavigate } from "react-router";
 import { Button } from "../components/ui/Button";
 import { useAuth } from "../context/AuthContext";
 
 export const Login = () => {
-  const { signInWithGoogle } = useAuth();
+  const { signInWithGoogle, authState } = useAuth();
+  const navigate = useNavigate();
 
-  const handleLogin = async () => {
-    try {
-      await signInWithGoogle();
-    } catch (_error) {}
+  const handleLogin = () => {
+    signInWithGoogle();
   };
+
+  useEffect(() => {
+    if (authState.user && !authState.isLoading) {
+      navigate("/dashboard");
+    }
+  }, [authState.user, authState.isLoading, navigate]);
 
   return (
     <main className="min-h-screen bg-background flex items-center justify-center p-6">
@@ -41,6 +48,7 @@ export const Login = () => {
 
           {/* Google Login */}
           <Button
+            isLoading={authState.isLoading}
             onClick={handleLogin}
             variant="outline"
             className="h-12 w-full gap-3 text-sm font-medium"
@@ -66,6 +74,15 @@ export const Login = () => {
             Continuar com Google
             <ArrowRight className="ml-auto size-4" />
           </Button>
+
+          {authState.error && (
+            <div className="flex flex-col gap-2 p-2 rounded my-6 text-red-800 bg-red-800/30 ring-1 ring-red-800">
+              <p className="text-center text-sm">
+                Erro ao tentar logar com Google
+              </p>
+              <span className="text-[10px] text-center">{authState.error}</span>
+            </div>
+          )}
 
           {/* Security information */}
           <div className="mt-6 flex items-center justify-center gap-2 text-xs text-muted-foreground">

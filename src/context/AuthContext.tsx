@@ -33,6 +33,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
     try {
       await signInWithPopup(firebaseAuth, googleAuthProvider);
+
+      setAuthState((prev) => ({ ...prev, isLoading: false }));
     } catch (error) {
       const errorMessage =
         error instanceof Error
@@ -50,6 +52,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
     try {
       await firebaseSignOut(firebaseAuth);
+      setAuthState((prev) => ({ ...prev, isLoading: false }));
     } catch (error) {
       const errorMessage =
         error instanceof Error
@@ -88,6 +91,10 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
     return () => unsubscribe();
   }, []);
+
+  useEffect(() => {
+    console.log(authState);
+  }, [authState]);
 
   return (
     <AuthContext.Provider value={{ authState, signInWithGoogle, signOut }}>
