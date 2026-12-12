@@ -102,12 +102,16 @@ export function Home() {
           </div>
 
           <div className="flex items-center gap-3">
-            <Button variant="ghost">Entrar</Button>
+            <a href="/login">
+              <Button variant="ghost">Entrar</Button>
+            </a>
 
-            <Button>
-              Começar agora
-              <ArrowRight className="ml-2 size-4" />
-            </Button>
+            <a href="/login">
+              <Button>
+                Começar agora
+                <ArrowRight className="ml-2 size-4" />
+              </Button>
+            </a>
           </div>
         </nav>
       </header>
@@ -139,10 +143,12 @@ export function Home() {
               </p>
 
               <div className="mt-9 flex flex-wrap items-center gap-4">
-                <Button size="lg" className="h-12 px-6">
-                  Começar gratuitamente
-                  <ArrowRight className="ml-2 size-4" />
-                </Button>
+                <a href="/login">
+                  <Button size="lg" className="h-12 px-6">
+                    Começar gratuitamente
+                    <ArrowRight className="ml-2 size-4" />
+                  </Button>
+                </a>
 
                 <a href="#funcionalidades">
                   <Button variant="link">Conhecer plataforma</Button>
@@ -522,18 +528,22 @@ export function Home() {
             </p>
 
             <div className="mt-9 flex flex-wrap justify-center gap-4">
-              <Button size="lg" variant="secondary" className="h-12 px-7">
-                Criar minha conta
-                <ArrowRight className="ml-2 size-4" />
-              </Button>
+              <a href="/login">
+                <Button size="lg" variant="secondary" className="h-12 px-7">
+                  Criar minha conta
+                  <ArrowRight className="ml-2 size-4" />
+                </Button>
+              </a>
 
-              <Button
-                size="lg"
-                variant="outline"
-                className="h-12 border-white/30 bg-transparent px-7 text-white hover:bg-white/10 hover:text-white"
-              >
-                Já tenho uma conta
-              </Button>
+              <a href="/login">
+                <Button
+                  size="lg"
+                  variant="outline"
+                  className="h-12 border-white/30 bg-transparent px-7 text-white hover:bg-white/10 hover:text-white"
+                >
+                  Já tenho uma conta
+                </Button>
+              </a>
             </div>
           </div>
         </div>
