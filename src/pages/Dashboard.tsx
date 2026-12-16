@@ -1,17 +1,20 @@
-import {
-  Car,
-  CircleDollarSign,
-  Coffee,
-  Ellipsis,
-  HeartPulse,
-  House,
-  ShoppingCart,
-  TrendingDown,
-  TrendingUp,
-  Wallet,
-} from "lucide-react";
+import { TrendingDown, TrendingUp, Wallet } from "lucide-react";
 import { useEffect, useState } from "react";
+import {
+  Bar,
+  BarChart,
+  CartesianGrid,
+  Cell,
+  Legend,
+  Pie,
+  PieChart,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from "recharts";
 import { MonthSelector } from "../components/MonthSelector";
+import { SummaryCard } from "../components/SummaryCard";
 import {
   Card,
   CardContent,
@@ -19,95 +22,12 @@ import {
   CardHeader,
   CardTitle,
 } from "../components/ui/Card";
-
-const categories = [
-  {
-    name: "Moradia",
-    value: "R$ 1.200,00",
-    percentage: 37,
-    color: "bg-blue-500",
-    icon: House,
-  },
-  {
-    name: "Alimentação",
-    value: "R$ 850,00",
-    percentage: 26,
-    color: "bg-emerald-500",
-    icon: ShoppingCart,
-  },
-  {
-    name: "Transporte",
-    value: "R$ 550,00",
-    percentage: 17,
-    color: "bg-amber-500",
-    icon: Car,
-  },
-  {
-    name: "Saúde",
-    value: "R$ 350,00",
-    percentage: 11,
-    color: "bg-violet-500",
-    icon: HeartPulse,
-  },
-  {
-    name: "Lazer e outros",
-    value: "R$ 300,00",
-    percentage: 9,
-    color: "bg-pink-500",
-    icon: Coffee,
-  },
-];
-
-const monthlyBalance = [
-  { month: "Julho", income: 5200, expense: 3100 },
-  { month: "Agosto", income: 6100, expense: 4200 },
-  { month: "Setembro", income: 5800, expense: 3600 },
-  { month: "Outubro", income: 7200, expense: 4100 },
-  { month: "Novembro", income: 6500, expense: 3900 },
-  { month: "Dezembro", income: 6500, expense: 3250 },
-];
-
-function SummaryCard({
-  title,
-  value,
-  description,
-  icon: Icon,
-  variant,
-}: {
-  title: string;
-  value: string;
-  description: string;
-  icon: React.ElementType;
-  variant: "balance" | "income" | "expense";
-}) {
-  const styles = {
-    balance: "bg-primary/10 text-primary",
-    income: "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400",
-    expense: "bg-rose-500/10 text-rose-600 dark:text-rose-400",
-  };
-
-  return (
-    <Card className="shadow-none">
-      <CardContent className="p-5">
-        <div className="flex items-center justify-between">
-          <p className="text-sm font-medium text-muted-foreground">{title}</p>
-
-          <div
-            className={`flex size-10 items-center justify-center rounded-xl ${styles[variant]}`}
-          >
-            <Icon className="size-5" />
-          </div>
-        </div>
-
-        <div className="mt-4 space-y-2">
-          <p className="text-2xl font-bold tracking-tight">{value}</p>
-
-          <p className="text-xs text-muted-foreground">{description}</p>
-        </div>
-      </CardContent>
-    </Card>
-  );
-}
+import {
+  getTransactionsMonthly,
+  getTransactionsSummary,
+} from "../services/transactionService";
+import type { MonthlyItem, TransactionSummary } from "../types/transactions";
+import { formatCurrency } from "../utils/formatCurrency";
 
 const currentDate = new Date();
 
@@ -119,10 +39,47 @@ const years = Array.from(
 export function Dashboard() {
   const [month, setMonth] = useState(currentDate.getMonth() + 1);
   const [year, setYear] = useState(currentDate.getFullYear());
+  const [transactionsSummary, setTransactionsSummary] =
+    useState<TransactionSummary | null>(null);
+  const [monthlyItemsData, setMonthlyItemsData] = useState<MonthlyItem[]>([]);
 
   useEffect(() => {
-    console.log(`Mês: ${month} | Ano: ${year}`);
+    async function loadTransactions() {
+      try {
+        const data = await getTransactionsSummary(month, year);
+
+        console.log(data);
+        setTransactionsSummary(data);
+      } catch (error) {
+        console.error("Erro ao buscar transações.", error);
+      }
+    }
+
+    loadTransactions();
   }, [month, year]);
+
+  useEffect(() => {
+    async function loadTransactionsMonthly() {
+      try {
+        const data = await getTransactionsMonthly(month, year, 4);
+
+        console.log(data);
+        setMonthlyItemsData(data);
+      } catch (error) {
+        console.error("Erro ao buscar histórico de transações.", error);
+      }
+    }
+
+    loadTransactionsMonthly();
+  }, [month, year]);
+
+  const renderCustomizedLabel = ({ percent }: { percent: number }): string => {
+    return `${(percent * 100).toFixed(0)}%`;
+  };
+
+  const formatTooltipValue = (value: number | string): string => {
+    return formatCurrency(typeof value === "number" ? value : 0);
+  };
 
   return (
     <main className="w-full space-y-6 pb-8">
@@ -149,7 +106,7 @@ export function Dashboard() {
       <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
         <SummaryCard
           title="Saldo disponível"
-          value="R$ 8.450,00"
+          value={formatCurrency(transactionsSummary?.balance || 0)}
           description="Seu saldo atual"
           icon={Wallet}
           variant="balance"
@@ -157,7 +114,7 @@ export function Dashboard() {
 
         <SummaryCard
           title="Entradas do mês"
-          value="R$ 6.500,00"
+          value={formatCurrency(transactionsSummary?.totalIncomes || 0)}
           description="Receitas recebidas"
           icon={TrendingUp}
           variant="income"
@@ -165,7 +122,7 @@ export function Dashboard() {
 
         <SummaryCard
           title="Saídas do mês"
-          value="R$ 3.250,00"
+          value={formatCurrency(transactionsSummary?.totalExpenses || 0)}
           description="Despesas realizadas"
           icon={TrendingDown}
           variant="expense"
@@ -184,62 +141,44 @@ export function Dashboard() {
                 Distribuição das despesas do mês.
               </CardDescription>
             </div>
-
-            <button
-              type="button"
-              className="rounded-md p-2 text-muted-foreground hover:bg-accent"
-            >
-              <Ellipsis className="size-5" />
-            </button>
           </CardHeader>
-
           <CardContent className="space-y-6">
-            {/* Placeholder do gráfico */}
-            <div className="flex h-52.5 items-center justify-center rounded-xl border border-dashed bg-muted/20">
-              <div className="flex flex-col items-center gap-2 text-muted-foreground">
-                <CircleDollarSign className="size-9 opacity-40" />
-                <span className="text-sm font-medium">Gráfico de despesas</span>
-                <span className="text-xs">Distribuição por categoria</span>
+            {transactionsSummary?.expensesByCategory.length ? (
+              <div className="h-72 w-full">
+                <ResponsiveContainer width="100%" height="100%">
+                  <PieChart>
+                    <Pie
+                      data={transactionsSummary.expensesByCategory}
+                      cx="50%"
+                      cy="50%"
+                      dataKey="amount"
+                      nameKey="categoryName"
+                      labelLine
+                      label={renderCustomizedLabel}
+                    >
+                      {transactionsSummary.expensesByCategory.map((entry) => (
+                        <Cell
+                          key={entry.categoryId}
+                          fill={entry.categoryColor}
+                        />
+                      ))}
+                    </Pie>
+
+                    <Tooltip formatter={formatTooltipValue} />
+                  </PieChart>
+                </ResponsiveContainer>
               </div>
-            </div>
-
-            {/* Legenda das categorias */}
-            <div className="space-y-4">
-              {categories.map((category) => {
-                const Icon = category.icon;
-
-                return (
-                  <div key={category.name} className="space-y-2">
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-2">
-                        <div className="flex size-8 items-center justify-center rounded-lg bg-muted">
-                          <Icon className="size-4 text-muted-foreground" />
-                        </div>
-
-                        <span className="text-sm font-medium">
-                          {category.name}
-                        </span>
-                      </div>
-
-                      <span className="text-sm font-medium">
-                        {category.value}
-                      </span>
-                    </div>
-
-                    <div className="h-1.5 overflow-hidden rounded-full bg-muted">
-                      <div
-                        className={`h-full rounded-full ${category.color}`}
-                        style={{ width: `${category.percentage}%` }}
-                      />
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
+            ) : (
+              <div className="flex items-center justify-center">
+                <p className="text-center text-yellow-600">
+                  Sem dados para este período.
+                </p>
+              </div>
+            )}
           </CardContent>
         </Card>
 
-        {/* Balanço dos últimos meses */}
+        {/* Balanço dos últimos 6 meses */}
         <Card className="shadow-none xl:col-span-3">
           <CardHeader className="flex flex-row items-start justify-between space-y-0">
             <div className="space-y-1">
@@ -249,77 +188,36 @@ export function Dashboard() {
                 Entradas e saídas dos últimos 6 meses.
               </CardDescription>
             </div>
-
-            <button
-              type="button"
-              className="rounded-md p-2 text-muted-foreground hover:bg-accent"
-            >
-              <Ellipsis className="size-5" />
-            </button>
           </CardHeader>
 
           <CardContent className="space-y-6">
-            {/* Legenda */}
-            <div className="flex items-center gap-5">
-              <div className="flex items-center gap-2">
-                <span className="size-2.5 rounded-full bg-emerald-500" />
-                <span className="text-xs text-muted-foreground">Entradas</span>
+            {monthlyItemsData.length > 0 ? (
+              <div className="h-72 w-full">
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={monthlyItemsData} margin={{ left: 10 }}>
+                    <XAxis
+                      dataKey="name"
+                      tick={{ style: { textTransform: "capitalize" } }}
+                    />
+                    <YAxis
+                      tickFormatter={formatCurrency}
+                      tick={{ style: { fontSize: "10px" } }}
+                    />
+                    <Tooltip formatter={formatTooltipValue} />
+                    <Legend />
+
+                    <Bar dataKey="incomes" name="Entradas" fill="#37E311" />
+                    <Bar dataKey="expenses" name="Saídas" fill="#FF1133" />
+                  </BarChart>
+                </ResponsiveContainer>
               </div>
-
-              <div className="flex items-center gap-2">
-                <span className="size-2.5 rounded-full bg-rose-500" />
-                <span className="text-xs text-muted-foreground">Saídas</span>
-              </div>
-            </div>
-
-            {/* Placeholder das barras */}
-            <div className="space-y-5 py-2">
-              {monthlyBalance.map((item) => (
-                <div
-                  key={item.month}
-                  className="grid grid-cols-[75px_1fr] items-center gap-3"
-                >
-                  <span className="text-sm text-muted-foreground">
-                    {item.month}
-                  </span>
-
-                  <div className="space-y-2">
-                    <div className="h-3 w-full overflow-hidden rounded-full bg-muted">
-                      <div
-                        className="h-full rounded-full bg-emerald-500"
-                        style={{ width: `${(item.income / 8000) * 100}%` }}
-                      />
-                    </div>
-
-                    <div className="h-3 w-full overflow-hidden rounded-full bg-muted">
-                      <div
-                        className="h-full rounded-full bg-rose-500"
-                        style={{ width: `${(item.expense / 8000) * 100}%` }}
-                      />
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
-
-            {/* Rodapé */}
-            <div className="flex flex-wrap justify-between gap-3 border-t pt-4">
-              <div>
-                <p className="text-xs text-muted-foreground">
-                  Total de entradas
-                </p>
-                <p className="font-semibold text-emerald-600 dark:text-emerald-400">
-                  R$ 37.300,00
+            ) : (
+              <div className="flex items-center justify-center">
+                <p className="text-center text-yellow-600">
+                  Sem dados para este período.
                 </p>
               </div>
-
-              <div>
-                <p className="text-xs text-muted-foreground">Total de saídas</p>
-                <p className="font-semibold text-rose-600 dark:text-rose-400">
-                  R$ 22.150,00
-                </p>
-              </div>
-            </div>
+            )}
           </CardContent>
         </Card>
       </section>
